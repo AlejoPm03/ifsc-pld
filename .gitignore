@@ -1,0 +1,21 @@
+# Local IDE metadata
+.project
+.library_mapping.xml
+.settings/
+
+# Surfer viewer state
+**/.surfer/
+**/surfer.sucl
+
+# Build outputs and simulator caches
+**/build/
+**/*.ghw
+**/work-obj08.cf
+**/*.o
+**/*.cf
+**/*.stamp
+
+# Generated testbench executables
+**/*_testbench
+**/reg_testbench
+**/e~*
