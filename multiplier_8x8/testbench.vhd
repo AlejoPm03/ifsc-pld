@@ -29,13 +29,13 @@ begin
   process
   begin
     data_a <= to_unsigned(100, data_a'length);
-    wait for 1 ms;
+    wait for 10 ns;
   end process;
 
   process
   begin
     data_b <= to_unsigned(200, data_b'length);
-    wait for 1 ms;
+    wait for 10 ns;
   end process;
 
   process
@@ -59,7 +59,7 @@ begin
     start <= '1';
     wait for 10 ns;
     start <= '0';
-    wait for 100 ms;
+    wait for 40 ns;
   end process;
 
 end architecture multiplier_8_bit_testbench_behavior;

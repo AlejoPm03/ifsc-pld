@@ -8,7 +8,7 @@ SRC ?= mux_select.vhd mux_when_else.vhd testbench.vhd
 STD ?= 08
 
 BUILD_DIR ?= build
-STOP ?= 100ns
+STOP ?= 200ns
 WAVE_NAME ?= wave.ghw
 WAVE ?= $(BUILD_DIR)/$(WAVE_NAME)
 
