@@ -30,12 +30,16 @@ begin
   begin
     data_a <= to_unsigned(100, data_a'length);
     wait for 10 ns;
+    data_a <= to_unsigned(200, data_a'length);
+    wait for 1 ms;
   end process;
 
   process
   begin
     data_b <= to_unsigned(200, data_b'length);
     wait for 10 ns;
+    data_b <= to_unsigned(10, data_b'length);
+    wait for 1 ms;
   end process;
 
   process

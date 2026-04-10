@@ -10,7 +10,7 @@ SRC ?= ../mux/mux_select.vhd ../counter/counter.vhd ../shifter/shifter.vhd ../re
 STD ?= 08
 
 BUILD_DIR ?= build
-STOP ?= 200ns
+STOP ?= 100ns
 WAVE_NAME ?= wave.ghw
 WAVE ?= $(BUILD_DIR)/$(WAVE_NAME)
 

@@ -21,23 +21,34 @@ end multiplier_8_bit;
 architecture multiplier_8_bit_behavior of multiplier_8_bit is
   type product_step_t is (
     PRODUCT_STEP_START,
-    PRODUCT_STEP_LOAD,
     PRODUCT_STEP_PARTIAL_MULTIPLY,
     PRODUCT_STEP_ACCUMULATE,
     PRODUCT_STEP_DONE
   );
+
   signal product_step : product_step_t;
 
+  /* Input register data A signals */
+  signal input_data_a_register_enable : std_logic;
+  signal input_data_a_register_output : unsigned(7 downto 0);
+
+  /* Input register data B signals */
+  signal input_data_b_register_enable : std_logic;
+  signal input_data_b_register_output : unsigned(7 downto 0);
+
+  /* Multiplier (4 bit) signals */
   signal multiplier_4_bit_data_a  : unsigned(3 downto 0);
   signal multiplier_4_bit_data_b  : unsigned(3 downto 0);
   signal multiplier_4_bit_product : unsigned(7 downto 0);
 
+  /* Partial multiply and shift register signals */
+  signal partial_multiplier_register_enable : std_logic;
+  signal partial_multiplier_register_result : unsigned(15 downto 0);
+
+  /* Accumulator register signals */
   signal accumulator_register_clear_n : std_logic;
   signal accumulator_register_enable  : std_logic;
   signal accumulator_register_output  : unsigned(15 downto 0);
-
-  signal partial_multiplier_register_enable : std_logic;
-  signal partial_multiplier_register_result : unsigned(15 downto 0);
 
   signal shifter_n      : unsigned(1 downto 0);
   signal shifter_output : unsigned(15 downto 0);
@@ -48,17 +59,41 @@ architecture multiplier_8_bit_behavior of multiplier_8_bit is
 
 begin
 
+  input_data_a_register_inst : entity work.reg
+    generic map(
+      data_length => 7
+    )
+    port map(
+      clk     => clk,
+      clear_n => reset_n,
+      enable  => input_data_a_register_enable,
+      data    => data_a,
+      output  => input_data_a_register_output
+    );
+
+  input_data_b_register_inst : entity work.reg
+    generic map(
+      data_length => 7
+    )
+    port map(
+      clk     => clk,
+      clear_n => reset_n,
+      enable  => input_data_b_register_enable,
+      data    => data_b,
+      output  => input_data_b_register_output
+    );
+
   /* 
    * Select between the high and low part of data_a
    * based on the counter most significant bit 
    */
-  partial_multiplier_data_a_mux : entity work.mux_select
+  partial_multiplier_data_a_mux_inst : entity work.mux_select
     generic map(
       port_size => 3
     )
     port map(
-      in_a   => data_a(3 downto 0),
-      in_b   => data_a(7 downto 4),
+      in_a   => input_data_a_register_output(3 downto 0),
+      in_b   => input_data_a_register_output(7 downto 4),
       sel    => counter_out(1),
       output => multiplier_4_bit_data_a
     );
@@ -67,13 +102,13 @@ begin
      * Select between the high and low part of data_a
      * based on the counter less significant bit 
      */
-    partial_multiplier_data_b_mux : entity work.mux_select
+    partial_multiplier_data_b_mux_inst : entity work.mux_select
     generic map(
       port_size => 3
     )
     port map(
-      in_a   => data_b(3 downto 0),
-      in_b   => data_b(7 downto 4),
+      in_a   => input_data_b_register_output(3 downto 0),
+      in_b   => input_data_b_register_output(7 downto 4),
       sel    => counter_out(0),
       output => multiplier_4_bit_data_b
     );
@@ -131,9 +166,13 @@ begin
       output  => accumulator_register_output
     );
 
-  process(accumulator_register_output) is
+  process(accumulator_register_output, done) is
   begin
+    if done then
     product <= accumulator_register_output;
+    else 
+      product <= (others => '0');
+    end if;
   end process;
   
   process (clk, reset_n) is
@@ -143,8 +182,6 @@ begin
     elsif rising_edge(clk) then
       case product_step is
       when PRODUCT_STEP_START =>
-        product_step <= PRODUCT_STEP_LOAD;
-      when PRODUCT_STEP_LOAD =>
         product_step <= PRODUCT_STEP_PARTIAL_MULTIPLY;
       when PRODUCT_STEP_PARTIAL_MULTIPLY =>
         product_step <= PRODUCT_STEP_ACCUMULATE;
@@ -153,7 +190,7 @@ begin
           /* Finalize the job when the 4 terms where calculated */
           product_step <= PRODUCT_STEP_DONE;
         else
-          product_step <= PRODUCT_STEP_LOAD;
+          product_step <= PRODUCT_STEP_PARTIAL_MULTIPLY;
         end if;
       when PRODUCT_STEP_DONE =>
         if start then
@@ -181,9 +218,13 @@ begin
   process (product_step) is
   begin
     done <= '0';
-    partial_multiplier_register_enable <= '0';
     accumulator_register_clear_n <= '1';
+    
+    input_data_a_register_enable <= '0';
+    input_data_b_register_enable <= '0';
+    partial_multiplier_register_enable <= '0';
     accumulator_register_enable <= '0';
+
     counter_clk <= '0';
     counter_clear_n <= '1';
 
@@ -191,7 +232,11 @@ begin
     when PRODUCT_STEP_START =>
       /* Clear the result register */
       accumulator_register_clear_n <= '0';
+      /* Clear the count counter */
       counter_clear_n <= '0';
+      /* Load the data in the input registers */
+      input_data_a_register_enable <= '1';
+      input_data_b_register_enable <= '1';
     when PRODUCT_STEP_PARTIAL_MULTIPLY =>
       /* Perform the partial multiplication */
       partial_multiplier_register_enable <= '1';
@@ -201,8 +246,6 @@ begin
       counter_clk <= '1';
     when PRODUCT_STEP_DONE =>
       done <= '1';
-    when others =>
-      accumulator_register_clear_n <= '1';
     end case;
   end process;
 
