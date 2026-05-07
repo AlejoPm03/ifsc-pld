@@ -2,7 +2,7 @@ DOCKER_IMAGE ?= ghdl/ext:latest
 CONTAINER_WORKDIR ?= /work
 
 TOP ?= multiplier_testbench
-SRC ?= multiplier.vhd testbench.vhd
+SRC ?= mult.vhd testbench.vhd
 STD ?= 08
 
 BUILD_DIR ?= build

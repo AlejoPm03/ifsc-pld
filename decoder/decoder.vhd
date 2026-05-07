@@ -14,13 +14,13 @@ begin
   process (input) is
   begin
     case input is
-      when x"0" => segments <= "10000001";
+      when x"0" => segments <= "11000000";
       when x"1" => segments <= "11111001";
       when x"2" => segments <= "10100100";
       when x"3" => segments <= "10110000";
       when x"4" => segments <= "10011001";
-      when x"5" => segments <= "10110100";
-      when x"6" => segments <= "10100000";
+      when x"5" => segments <= "10010010";
+      when x"6" => segments <= "10000010";
       when x"7" => segments <= "11111000";
       when x"8" => segments <= "10000000";
       when x"9" => segments <= "10010000";

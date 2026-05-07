@@ -2,6 +2,10 @@
 .project
 .library_mapping.xml
 .settings/
+.portable-vscode/
+
+# Archives
+*.zip
 
 # Surfer viewer state
 **/.surfer/
@@ -19,3 +23,10 @@
 **/*_testbench
 **/reg_testbench
 **/e~*
+
+# Quartus build artifacts
+**/db/
+**/incremental_db/
+**/output_files/
+**/simulation/
+**/*.qws

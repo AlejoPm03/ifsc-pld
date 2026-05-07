@@ -6,7 +6,7 @@ CONTAINER_WORKDIR ?= $(CONTAINER_ROOT)/$(notdir $(CURDIR))
 PROJECT_NAME ?= multiplier_8_bit
 
 TOP ?= $(PROJECT_NAME)_testbench
-SRC ?= ../mux/mux_select.vhd ../counter/counter.vhd ../shifter/shifter.vhd ../register/register.vhd ../multiplier/multiplier.vhd multiplier_8_bit.vhd testbench.vhd
+SRC ?= ../decoder/decoder.vhd ../mux/mux_select.vhd ../counter/counter.vhd ../shifter/shifter.vhd ../register/register.vhd ../multiplier/mult.vhd multiplier_8_bit.vhd testbench.vhd
 STD ?= 08
 
 BUILD_DIR ?= build

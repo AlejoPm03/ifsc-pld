@@ -41,6 +41,10 @@ architecture multiplier_8_bit_behavior of multiplier_8_bit is
   signal multiplier_4_bit_data_b  : unsigned(3 downto 0);
   signal multiplier_4_bit_product : unsigned(7 downto 0);
 
+  /* Shifter signals */
+  signal shifter_n      : unsigned(1 downto 0);
+  signal shifter_output : unsigned(15 downto 0);
+
   /* Partial multiply and shift register signals */
   signal partial_multiplier_register_enable : std_logic;
   signal partial_multiplier_register_result : unsigned(15 downto 0);
@@ -50,12 +54,10 @@ architecture multiplier_8_bit_behavior of multiplier_8_bit is
   signal accumulator_register_enable  : std_logic;
   signal accumulator_register_output  : unsigned(15 downto 0);
 
-  signal shifter_n      : unsigned(1 downto 0);
-  signal shifter_output : unsigned(15 downto 0);
-
-  signal counter_clk     : std_logic;
-  signal counter_clear_n : std_logic;
-  signal counter_out     : unsigned(1 downto 0);
+  /* Term counter signals */
+  signal term_counter_clk     : std_logic;
+  signal term_counter_clear_n : std_logic;
+  signal term_counter_out     : unsigned(1 downto 0);
 
 begin
 
@@ -85,7 +87,7 @@ begin
 
   /* 
    * Select between the high and low part of data_a
-   * based on the counter most significant bit 
+   * based on the term_counter most significant bit 
    */
   partial_multiplier_data_a_mux_inst : entity work.mux_select
     generic map(
@@ -94,13 +96,13 @@ begin
     port map(
       in_a   => input_data_a_register_output(3 downto 0),
       in_b   => input_data_a_register_output(7 downto 4),
-      sel    => counter_out(1),
+      sel    => term_counter_out(1),
       output => multiplier_4_bit_data_a
     );
 
     /* 
      * Select between the high and low part of data_a
-     * based on the counter less significant bit 
+     * based on the term_counter less significant bit 
      */
     partial_multiplier_data_b_mux_inst : entity work.mux_select
     generic map(
@@ -109,7 +111,7 @@ begin
     port map(
       in_a   => input_data_b_register_output(3 downto 0),
       in_b   => input_data_b_register_output(7 downto 4),
-      sel    => counter_out(0),
+      sel    => term_counter_out(0),
       output => multiplier_4_bit_data_b
     );
 
@@ -123,7 +125,7 @@ begin
       product => multiplier_4_bit_product
     );
 
-    /* Shift the 4 bit multiplier result depending on the term counter */
+    /* Shift the 4 bit multiplier result depending on the term term_counter */
     shifter_inst : entity work.shifter
     port map(
       input   => multiplier_4_bit_product,
@@ -144,14 +146,14 @@ begin
       output  => partial_multiplier_register_result
     );
 
-  counter_inst : entity work.counter
+  term_counter_inst : entity work.counter
     generic map(
       data_length => 1
     )
     port map(
-      clk          => counter_clk,
-      clear_n      => counter_clear_n,
-      output_count => counter_out
+      clk          => term_counter_clk,
+      clear_n      => term_counter_clear_n,
+      output_count => term_counter_out
     );
 
   accumulator_register_inst : entity work.reg
@@ -165,6 +167,7 @@ begin
       data    => accumulator_register_output + partial_multiplier_register_result,
       output  => accumulator_register_output
     );
+
 
   process(accumulator_register_output, done) is
   begin
@@ -186,7 +189,7 @@ begin
       when PRODUCT_STEP_PARTIAL_MULTIPLY =>
         product_step <= PRODUCT_STEP_ACCUMULATE;
       when PRODUCT_STEP_ACCUMULATE =>
-        if counter_out = "00" then
+        if term_counter_out = "00" then
           /* Finalize the job when the 4 terms where calculated */
           product_step <= PRODUCT_STEP_DONE;
         else
@@ -200,10 +203,10 @@ begin
     end if;
   end process;
 
-  /* Decide how to shift depending on the term counter */
-  process (counter_out) is
+  /* Decide how to shift depending on the term term_counter */
+  process (term_counter_out) is
   begin
-    case counter_out is
+    case term_counter_out is
     when "00" =>
       shifter_n <= "00";
     when "01" | "10" =>
@@ -225,15 +228,15 @@ begin
     partial_multiplier_register_enable <= '0';
     accumulator_register_enable <= '0';
 
-    counter_clk <= '0';
-    counter_clear_n <= '1';
+    term_counter_clk <= '0';
+    term_counter_clear_n <= '1';
 
     case product_step is
     when PRODUCT_STEP_START =>
       /* Clear the result register */
       accumulator_register_clear_n <= '0';
-      /* Clear the count counter */
-      counter_clear_n <= '0';
+      /* Clear the count term_counter */
+      term_counter_clear_n <= '0';
       /* Load the data in the input registers */
       input_data_a_register_enable <= '1';
       input_data_b_register_enable <= '1';
@@ -242,8 +245,8 @@ begin
       partial_multiplier_register_enable <= '1';
     when PRODUCT_STEP_ACCUMULATE =>
       accumulator_register_enable <= '1';
-      /* Increment the term counter */
-      counter_clk <= '1';
+      /* Increment the term term_counter */
+      term_counter_clk <= '1';
     when PRODUCT_STEP_DONE =>
       done <= '1';
     end case;
