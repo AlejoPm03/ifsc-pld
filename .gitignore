@@ -30,3 +30,5 @@
 **/output_files/
 **/simulation/
 **/*.qws
+.codex
+.claude

@@ -5,7 +5,7 @@ use ieee.numeric_std.all;
 entity password is
   port (
     clk     : in std_logic;
-    digit   : in unsigned(4 downto 0);
+    digit   : in unsigned(3 downto 0);
     reset_n : in std_logic;
     enter   : in std_logic;
 
@@ -17,7 +17,7 @@ end password;
 
 architecture password_behavior of password is
 
-  subtype digit_t is unsigned(4 downto 0);
+  subtype digit_t is unsigned(3 downto 0);
   type digits_t is array (0 to 3) of digit_t;
 
   constant PASSWORD_KEY : digits_t := (

@@ -40,8 +40,13 @@ begin
       tries_left     => tries_left
     );
   
-
-  clk <= not clk after 10 ns;
+  process is
+  begin
+    clk <= '1';
+    wait for 10 ns;
+    clk <= '0';
+    wait for 10 ns;
+  end process;
 
   process is
   begin

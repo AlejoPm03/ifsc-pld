@@ -22,14 +22,39 @@ ANALYZE_ARGS ?=
 ELAB_ARGS ?=
 SIM_ARGS ?=
 
+QUARTUS_BIN ?= /opt/intelFPGA/25.1/quartus/bin
+QUARTUS_SH ?= $(QUARTUS_BIN)/quartus_sh
+QUARTUS_PGM ?= $(QUARTUS_BIN)/quartus_pgm
+JTAGCONFIG ?= $(QUARTUS_BIN)/jtagconfig
+
+QUARTUS_DIR ?= de10_lite
+QUARTUS_PROJECT ?= de10_lite
+QUARTUS_REVISION ?= $(QUARTUS_PROJECT)
+QUARTUS_OUTPUT_DIR ?= output_files
+SOF ?= $(QUARTUS_DIR)/$(QUARTUS_OUTPUT_DIR)/$(QUARTUS_PROJECT).sof
+
+# Sources that trigger a Quartus rebuild when changed
+QUARTUS_SRC ?= sequencer_de10_lite_port.vhd password.vhd ../decoder/decoder.vhd \
+	$(QUARTUS_DIR)/$(QUARTUS_PROJECT).qsf $(QUARTUS_DIR)/$(QUARTUS_PROJECT).sdc
+
+# Override CABLE to pick a specific programmer, for example:
+# make quartus-flash CABLE="USB-Blaster [USB-0]"
+CABLE ?=
+PGM_MODE ?= jtag
+
 ANALYZE_STAMP := $(BUILD_DIR)/analyze.stamp
 ELAB_STAMP := $(BUILD_DIR)/elaborate.stamp
 
 DOCKER_RUN = docker run --rm -v "$(HOST_ROOT):$(CONTAINER_ROOT)" -w "$(CONTAINER_WORKDIR)" $(DOCKER_IMAGE)
 GHDL_STD = --std=$(STD)
 GHDL_WORKDIR = --workdir=$(BUILD_DIR)
+PGM_ARGS = -m $(PGM_MODE)
 
-.PHONY: analyze elaborate sim view clean
+ifneq ($(strip $(CABLE)),)
+PGM_ARGS += -c "$(CABLE)"
+endif
+
+.PHONY: analyze elaborate sim view clean quartus-build quartus-jtag quartus-flash quartus-clean
 
 $(BUILD_DIR):
 	@mkdir -p $(BUILD_DIR)
@@ -66,8 +91,22 @@ view: $(WAVE)
 		$(VIEWER) "$(WAVE)"; \
 	fi
 
-clean:
+quartus-build:
+	@cd "$(QUARTUS_DIR)" && "$(QUARTUS_SH)" --flow compile "$(QUARTUS_PROJECT)" -c "$(QUARTUS_REVISION)"
+
+quartus-jtag:
+	@"$(JTAGCONFIG)"
+
+quartus-flash: $(SOF)
+	@"$(QUARTUS_PGM)" $(PGM_ARGS) -o "p;$(SOF)"
+
+$(SOF): $(QUARTUS_SRC)
+	@$(MAKE) quartus-build
+
+quartus-clean:
+	@rm -rf $(QUARTUS_DIR)/$(QUARTUS_OUTPUT_DIR) $(QUARTUS_DIR)/db $(QUARTUS_DIR)/incremental_db
+	@rm -f $(QUARTUS_DIR)/$(QUARTUS_PROJECT).qws
+
+clean: quartus-clean
 	@rm -rf $(BUILD_DIR)
-	@rm -rf
-	@rm -rf e~$(TOP).o
-	@rm -rf $(TOP)
+	@rm -f e~$(TOP).o $(TOP)
